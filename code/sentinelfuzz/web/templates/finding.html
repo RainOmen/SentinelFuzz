@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "_macros.html" import severity, kind %}
+{% block title %}{{ finding.subtype or finding.kind.value }}{% endblock %}
+{% block page %}finding{% endblock %}
+
+{% macro ratio(ok, total) %}{% if total %}{{ ok }}/{{ total }}{% else %}未执行{% endif %}{% endmacro %}
+
+{% block band %}
+{% set is_http = finding.kind.value == 'HTTP_5XX' %}
+<section class="band on-mark">
+    <div class="wrap">
+        <div class="marker">
+            <span class="marker-no" aria-hidden="true">{{ finding.finding_id|finding_no }}</span>
+            <div class="marker-text">
+                <a href="/campaigns/{{ finding.campaign_id }}" class="back">返回任务 {{ finding.campaign_id }}</a>
+                <h1>{{ finding.subtype or finding.kind.value }}</h1>
+                <p class="tags">
+                    {{ severity(finding.severity_hint) }}
+                    <span>{{ kind(finding.kind.value) }}</span>
+                    <span>目标 <code>{{ finding.target_id }}</code></span>
+                    {% if finding.taxonomy_candidates %}<span>CWE 候选 {{ finding.taxonomy_candidates|join('、')|replace('CWE-', '') }}</span>{% endif %}
+                </p>
+            </div>
+            <div class="actions">
+                <a href="/api/findings/{{ finding.finding_id }}/artifacts/minimized" class="btn" data-download>下载 PoC</a>
+                <a href="/api/findings/{{ finding.finding_id }}/artifacts/report_md" class="btn" data-download>导出 Markdown</a>
+                <a href="/api/findings/{{ finding.finding_id }}/artifacts/report_json" class="btn" data-download>导出 JSON</a>
+            </div>
+        </div>
+        <ol class="chain" aria-label="取证过程">
+            <li><span>捕获</span><strong>{{ finding.occurrences }} 次</strong><small>同一指纹的触发次数</small></li>
+            <li><span>原始输入重放</span><strong>{{ ratio(finding.original_repro_success, finding.original_repro_attempts) }}</strong><small>{{ '每次都是独立请求' if is_http else '每次都是独立进程' }}</small></li>
+            <li><span>缩减输入</span><strong>{% if original and minimized %}{{ original.size }} → {{ minimized.size }} 字节{% else %}—{% endif %}</strong><small>{{ minimization_labels.get(finding.minimization_status, finding.minimization_status) }}</small></li>
+            <li><span>缩减后重放</span><strong>{{ ratio(finding.minimized_repro_success, finding.minimized_repro_attempts) }}</strong><small>要求失败指纹一致</small></li>
+        </ol>
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+{% set is_http = finding.kind.value == 'HTTP_5XX' %}
+<div class="split split-wide">
+    <div class="col">
+    <section class="panel">
+        <div class="panel-head">
+            <h2>调用栈</h2>
+            {% set ns = namespace(lib=0) %}{% for f in finding.stack_frames %}{% if f.is_user_code is defined and not f.is_user_code %}{% set ns.lib = ns.lib + 1 %}{% endif %}{% endfor %}
+            {% if ns.lib %}<button type="button" id="btn-frames" class="btn btn-quiet btn-sm" aria-expanded="false" data-count="{{ ns.lib }}">显示 {{ ns.lib }} 个框架帧</button>{% endif %}
+        </div>
+        {% if finding.stack_frames %}
+        <ol class="frames" id="frames">
+            {% for f in finding.stack_frames %}
+            {% set is_lib = f.is_user_code is defined and not f.is_user_code %}
+            <li class="{{ 'lib' if is_lib else 'own' }}{% if loop.last %} last{% endif %}">
+                <div><code class="fn">{{ f.function or '未知函数' }}</code><span class="loc">{{ f.file or f.module or '未知文件' }}{% if f.line %}:{{ f.line }}{% endif %}</span></div>
+                {% if f.code %}<code class="src">{{ f.code }}</code>{% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+        {% else %}
+        <p class="empty">这次崩溃没有可解析的调用栈。{% if finding.kind.value == 'HANG' %}超时进程是被强制结束的，不会留下 Traceback。{% endif %}</p>
+        {% endif %}
+    </section>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2>触发输入</h2>
+        {% if hex_rows %}
+        <div class="tabs" role="tablist" aria-label="输入的显示方式">
+            <button type="button" role="tab" id="tab-text" aria-controls="poc-text" aria-selected="true">文本</button>
+            <button type="button" role="tab" id="tab-hex" aria-controls="poc-hex" aria-selected="false" tabindex="-1">十六进制</button>
+        </div>
+        {% endif %}
+    </div>
+    {% if hex_rows %}
+    <div id="poc-text" role="tabpanel" aria-labelledby="tab-text">
+        {% if input_diff %}
+        <figure>
+            <figcaption>{{ original.size }} 字节缩减到 {{ minimized.size }} 字节，划掉的部分被删去后仍触发同一个崩溃 <button type="button" class="btn btn-quiet btn-sm" data-copy>复制缩减后的输入</button></figcaption>
+            <pre class="input">{% for part in input_diff %}{% if part.kept %}{{ part.text }}{% else %}<del>{{ part.text }}</del>{% endif %}{% endfor %}</pre>
+        </figure>
+        {% else %}
+        <div class="compare">
+        {% set same = original and minimized and original == minimized %}
+        {% for title, p in ([('沿用原始输入', original)] if same else [('原始输入', original), ('缩减后', minimized)]) %}{% if p %}
+        <figure>
+            <figcaption>{{ title }}，{{ p.size }} 字节 <button type="button" class="btn btn-quiet btn-sm" data-copy>复制</button></figcaption>
+            <pre class="input">{{ p.text }}</pre>
+            {% if p.cut %}<p class="note">只显示前 4096 字节，完整内容请下载 PoC。</p>{% endif %}
+        </figure>
+        {% endif %}{% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    <div id="poc-hex" role="tabpanel" aria-labelledby="tab-hex" hidden>
+        <div class="hex" tabindex="0">
+            {%- for row in hex_rows %}
+            <div><span>{{ row.offset }}</span><span>{{ row.hex }}</span><span>{{ row.ascii }}</span></div>
+            {%- endfor %}
+        </div>
+        <p class="note">共 {{ poc_size }} 字节{% if poc_size > hex_preview_bytes %}，这里显示前 {{ hex_preview_bytes }} 字节{% endif %}。</p>
+    </div>
+    {% else %}
+    <p class="empty">磁盘上找不到这条发现的 PoC 文件。</p>
+    {% endif %}
+</section>
+
+{% set ev = finding.raw_evidence or {} %}
+{% set stderr_val = ev.get('stderr') or ev.get('stderr_snippet') %}
+{% set stdout_val = ev.get('stdout') or ev.get('stdout_snippet') %}
+{% if stderr_val or stdout_val %}
+<section class="panel">
+    <div class="panel-head"><h2>原始输出</h2><span class="note">用户主目录显示为 ~，下载的报告保留原文</span></div>
+    {% if stderr_val %}<h3>stderr</h3><pre class="raw">{{ stderr_val|mask_home }}</pre>{% endif %}
+    {% if stdout_val %}<h3>stdout</h3><pre class="raw">{{ stdout_val|mask_home }}</pre>{% endif %}
+</section>
+{% endif %}
+    </div>
+
+    <div class="col">
+    <section class="panel replay">
+        <h2>现在重放</h2>
+        <p id="replay-result" aria-live="polite">{{ '用保存的 PoC 向目标服务发送 3 次请求' if is_http else '用保存的 PoC 启动 3 个独立进程' }}，看是否仍触发同一个崩溃。</p>
+        <div class="dots" id="replay-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <button type="button" id="btn-replay" class="btn btn-primary btn-lg" data-finding="{{ finding.finding_id }}">重放 3 次</button>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>证据信息</h2></div>
+        <dl class="facts">
+            <div><dt>编号</dt><dd><code>{{ finding.finding_id }}</code></dd></div>
+            <div><dt>首次出现</dt><dd>{{ finding.first_seen|format_time }}</dd></div>
+            <div><dt>判定置信度</dt><dd>{{ {'high': '高', 'medium': '中', 'low': '低'}.get(finding.confidence, finding.confidence) }}</dd></div>
+            <div><dt>指纹</dt><dd><code>{{ finding.fingerprint_v1 }}</code></dd></div>
+            <div><dt>原始输入 SHA-256</dt><dd><code>{{ finding.original_input_sha256 or '无' }}</code></dd></div>
+            <div><dt>缩减输入 SHA-256</dt><dd><code>{{ finding.minimized_input_sha256 or '无' }}</code></dd></div>
+        </dl>
+    </section>
+    </div>
+</div>
+
+<section class="caveats">
+    <h2>怎样理解这条结果</h2>
+    <ul>
+        {% for lim in finding.limitations %}<li lang="en">{{ lim }}</li>{% endfor %}
+        <li>CWE 是根据崩溃特征给出的候选分类，不能证明漏洞可被利用。</li>
+        <li>缩减得到的是局部最小输入，不保证全局最小。</li>
+    </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,59 @@
+schema_version: 1
+targets:
+  - id: exception_parser
+    kind: python-cli
+    entrypoint: python/exception_parser.py
+    argv: ["{python}", "{entrypoint}"]
+    input_mode: stdin
+    seeds: ["seeds/parser/valid.txt"]
+    timeout_ms: 2000
+    memory_mb: 256
+    platforms: ["linux", "windows", "darwin"]
+    notes: "解析 JSON 或键值文本，除法和类型转换没有处理异常"
+
+  - id: recursion_demo
+    kind: python-cli
+    entrypoint: python/recursion_demo.py
+    argv: ["{python}", "{entrypoint}"]
+    input_mode: stdin
+    seeds: ["seeds/recursion/valid.txt"]
+    timeout_ms: 2000
+    memory_mb: 256
+    platforms: ["linux", "windows", "darwin"]
+    notes: "递归累加，没有限制递归深度"
+
+  - id: redos_demo
+    kind: python-cli
+    entrypoint: python/redos_demo.py
+    argv: ["{python}", "{entrypoint}"]
+    input_mode: stdin
+    seeds: ["seeds/redos/valid.txt"]
+    timeout_ms: 1000
+    memory_mb: 256
+    platforms: ["linux", "windows", "darwin"]
+    notes: "正则校验，特定输入会引发指数级回溯（ReDoS）"
+
+  - id: overflow_demo
+    kind: native-cli
+    entrypoint: native/bin/overflow_demo
+    argv: ["{entrypoint}"]
+    input_mode: stdin
+    seeds: ["seeds/native/valid.txt"]
+    timeout_ms: 2000
+    memory_mb: 256
+    platforms: ["linux"]
+    notes: "C 程序，固定长度栈缓冲区会被写越界，在 Linux 上用 ASan 编译"
+
+  - id: todo_api
+    kind: http-api
+    entrypoint: todo_api/server.py
+    argv: ["http://127.0.0.1:8001"]
+    input_mode: stdin
+    seeds:
+      - seeds/todo_api/trigger_zero_div.json
+      - seeds/todo_api/valid_create.json
+      - seeds/todo_api/trigger_attr_error.json
+    timeout_ms: 2000
+    memory_mb: 256
+    platforms: ["linux", "windows", "darwin"]
+    notes: "本地待办事项接口，部分输入会让服务端抛出未处理异常"

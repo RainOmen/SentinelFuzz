@@ -1,0 +1,33 @@
+<svg class="scene" viewBox="0 0 640 262" aria-hidden="true" focusable="false">
+    <defs>
+        <radialGradient id="pool"><stop offset="0" stop-color="#5a6268"/><stop offset=".55" stop-color="#33393d"/><stop offset="1" stop-color="#15181a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="pool-mask"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+        <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe382"/><stop offset="1" stop-color="#f2c643"/></linearGradient>
+        <filter id="grit" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.62"/></filter>
+        <mask id="floor"><ellipse cx="320" cy="176" rx="330" ry="112" fill="url(#pool-mask)"/></mask>
+        <g id="tent">
+            <path d="M0 104 126 104 158 84 262 100 150 122Z" fill="#000" opacity=".42"/>
+            <path d="M100 0 126 104 158 84Z" fill="#866a1c"/>
+            <path d="M100 0 110 -3 158 84 150 89Z" fill="#d0a634"/>
+            <path d="M24 0H100L126 104H0Z" fill="url(#face)"/>
+            <path d="M24 0 34 -3H110L100 0Z" fill="#ffefb0"/>
+        </g>
+    </defs>
+    <ellipse cx="320" cy="176" rx="330" ry="112" fill="url(#pool)"/>
+    <g mask="url(#floor)"><rect y="60" width="640" height="220" filter="url(#grit)" opacity=".5"/></g>
+
+    <g class="scene-floor">
+        <g transform="translate(262 256) matrix(1 0 -.4 .5 0 0)">
+            <path d="M0-26H300V0H0Z" fill="#f2f3f1"/>
+            <path d="M0-13h20v13h-20zM40-13h20v13h-20zM80-13h20v13h-20zM120-13h20v13h-20zM160-13h20v13h-20zM200-13h20v13h-20zM240-13h20v13h-20zM280-13h20v13h-20z" fill="#16191b"/>
+        </g>
+        <text transform="translate(262 226) matrix(1 0 -.3 .6 0 0)" font-size="30">"priority": 0</text>
+        <text transform="translate(410 178) matrix(1 0 -.3 .6 0 0)" font-size="23">aaaaaaaaaaaaa!</text>
+        <text transform="translate(533 137) matrix(1 0 -.3 .6 0 0)" font-size="19">10000</text>
+    </g>
+    <g class="scene-tents">
+        <g transform="translate(446 58) scale(.55)"><use href="#tent"/><text x="63" y="84">3</text></g>
+        <g transform="translate(262 62) scale(.82)"><use href="#tent"/><text x="63" y="84">2</text></g>
+        <g transform="translate(46 74) scale(1.22)"><use href="#tent"/><text x="63" y="84">1</text></g>
+    </g>
+</svg>

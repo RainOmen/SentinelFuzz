@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, severity, kind %}
+{% block title %}{{ campaign_id }}{% endblock %}
+{% block page %}campaign{% endblock %}
+
+{% block band %}
+<section class="band on-dark">
+    <div class="wrap">
+        <div class="page-head">
+            <div>
+                <a href="/" class="back">返回工作台</a>
+                <h1><span class="ident">{{ campaign_id }}</span> {{ status_badge(campaign.status, 'campaign-status') }}</h1>
+                <p class="note">目标：{{ campaign.target_ids|join('、') }}</p>
+            </div>
+            <div class="actions">
+                <a href="/api/campaigns/{{ campaign_id }}/reports/markdown" class="btn" data-download>导出 Markdown</a>
+                <a href="/api/campaigns/{{ campaign_id }}/reports/json" class="btn" data-download>导出 JSON</a>
+                <button type="button" id="btn-stop" class="btn btn-danger">停止测试</button>
+            </div>
+        </div>
+
+        <dl class="figures figures-lg">
+            <div><dt>唯一发现</dt><dd id="stat-findings" class="hit">{{ campaign.unique_findings }}</dd></div>
+            <div><dt>已执行用例</dt><dd id="stat-cases">{{ campaign.total_cases }}</dd></div>
+            <div><dt>超时</dt><dd id="stat-timeouts">{{ campaign.timeouts }}</dd></div>
+            <div><dt>用时 / 预算</dt><dd id="stat-elapsed">—</dd></div>
+            <div><dt>其中重放和缩减</dt><dd id="stat-forensics">—</dd></div>
+            <div><dt>平均速度</dt><dd><span id="stat-speed">{{ "%.1f"|format(campaign.exec_per_sec) }}</span><small>个/秒</small></dd></div>
+        </dl>
+        <div class="timeline" id="timeline"></div>
+        <p class="note legend" id="timeline-note"><span><i class="key-curve"></i>累计用例数</span><span><i class="key-span"></i>正在重放和缩减刚发现的崩溃，这时不执行新用例</span></p>
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="split">
+    <section class="panel">
+        <div class="panel-head">
+            <h2>发现与证据</h2>
+            <span class="note">按指纹去重</span>
+        </div>
+        <ol id="findings" class="evidence" reversed></ol>
+        <p id="no-findings" class="empty">还没有发现崩溃。</p>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>执行日志 <span lang="en">Live Execution Stream</span></h2>
+            <span id="ws-status" class="status tone-info">未连接</span>
+        </div>
+        <div class="log-wrap">
+            <div id="log" class="log" role="log" aria-live="off" tabindex="0"></div>
+            <button type="button" id="btn-latest" class="btn btn-sm log-latest" hidden>回到最新</button>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block data %}
+<script type="application/json" id="page-data">{{ {
+    'campaign_id': campaign_id,
+    'snapshot': snapshot,
+    'findings': initial_findings
+}|tojson }}</script>
+{% endblock %}

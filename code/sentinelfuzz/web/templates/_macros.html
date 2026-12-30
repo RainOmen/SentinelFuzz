@@ -1,0 +1,11 @@
+{% macro status_badge(status, id='') -%}
+{% set s = labels.status.get(status, {'text': status, 'tone': 'info'}) -%}
+<span class="status tone-{{ s.tone }}"{% if id %} id="{{ id }}"{% endif %}>{{ s.text }}</span>
+{%- endmacro %}
+
+{% macro severity(value) -%}
+{% set v = (value or 'medium')|lower -%}
+<span class="sev sev-{{ v }}">{{ labels.severity.get(v, v) }}</span>
+{%- endmacro %}
+
+{% macro kind(value) %}{{ labels.kind.get(value, value) }}{% endmacro %}

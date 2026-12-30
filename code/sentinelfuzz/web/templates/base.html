@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}工作台{% endblock %} · SentinelFuzz</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/theme.js"></script>
+</head>
+<body data-page="{% block page %}{% endblock %}">
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="site-head on-dark">
+        <a class="brand" href="/">
+            <span class="tent tent-sm" aria-hidden="true">S</span>
+            <span class="brand-name">SentinelFuzz</span>
+            <span class="brand-sub">动态模糊测试与崩溃取证</span>
+        </a>
+        <nav aria-label="主导航">
+            <a href="/#scan">新建测试</a>
+            <a href="/#history">历史任务</a>
+            <button type="button" id="btn-theme">切换主题</button>
+        </nav>
+    </header>
+
+    <main id="main">
+        {% block band %}{% endblock %}
+        <div class="wrap body">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <footer class="site-foot">SentinelFuzz，《软件安全》课程项目。仅用于测试已获授权的本地目标。</footer>
+
+    <div id="toast-stack" class="toast-stack" role="status" aria-live="polite"></div>
+    <script type="application/json" id="ui-labels">{{ labels|tojson }}</script>
+    {% block data %}{% endblock %}
+    <script src="/static/app.js"></script>
+</body>
+</html>

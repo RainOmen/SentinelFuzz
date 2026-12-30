@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}没有找到{% endblock %}
+{% block content %}
+<section class="panel empty missing">
+    <h1>没有找到这条{{ '任务' if kind == 'Campaign' else '发现' }}</h1>
+    <p>当前数据目录里没有编号为 <code>{{ ident }}</code> 的记录，可能是数据已经清空。</p>
+    <a href="/" class="btn">返回工作台</a>
+</section>
+{% endblock %}

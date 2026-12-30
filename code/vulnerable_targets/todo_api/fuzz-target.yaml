@@ -1,0 +1,15 @@
+schema_version: 1
+targets:
+  - id: todo_api
+    kind: http-api
+    entrypoint: server.py
+    argv: ["http://127.0.0.1:8001"]
+    input_mode: stdin
+    seeds:
+      - ../seeds/todo_api/trigger_zero_div.json
+      - ../seeds/todo_api/valid_create.json
+      - ../seeds/todo_api/trigger_attr_error.json
+    timeout_ms: 2000
+    memory_mb: 256
+    platforms: ["linux", "windows", "darwin"]
+    notes: "Local Todo REST API with unhandled input processing flaws (AttributeError, ZeroDivisionError)"

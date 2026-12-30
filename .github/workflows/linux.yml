@@ -1,0 +1,59 @@
+name: SentinelFuzz Linux CI & ASan Verification
+
+# Standalone SentinelFuzz repository template. Place at repository-root .github/workflows/linux.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install LLVM / Clang and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang llvm
+
+      - name: Install SentinelFuzz with dev and web dependencies
+        working-directory: code
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,web]"
+
+      - name: Build Native Clang AddressSanitizer target
+        working-directory: code/vulnerable_targets/native
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Run test suite
+        working-directory: code
+        run: pytest tests -v
+
+      - name: Run live fuzzing campaign on built-in targets
+        working-directory: code
+        run: |
+          sentinelfuzz scan vulnerable_targets
+          sentinelfuzz run vulnerable_targets --all --budget 60 --max-cases 200 --seed 42
+
+      - name: Verify four-target forensic acceptance
+        working-directory: code
+        run: python verify_acceptance.py --platform linux
+
+      - name: Upload forensic artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-fuzz-artifacts
+          path: code/artifacts/

@@ -1,0 +1,1 @@
+"""SentinelFuzz Web Interface package."""

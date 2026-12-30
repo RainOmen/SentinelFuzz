@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block page %}dashboard{% endblock %}
+
+{% block band %}
+<section class="band on-dark hero">
+    <div class="wrap">
+        <div class="hero-text">
+            <h1>给一个目录，<br>找出程序会在哪里崩溃</h1>
+            <p>真实运行目标程序，给每一种崩溃编号、重放、缩减，留下可以复查的证据。</p>
+            <dl class="figures">
+                <div><dt>任务</dt><dd>{{ overview.campaigns }}</dd></div>
+                <div><dt>执行用例</dt><dd>{{ overview.cases }}</dd></div>
+                <div><dt>唯一发现</dt><dd class="hit">{{ overview.findings }}</dd></div>
+            </dl>
+        </div>
+        {% include "_scene.svg" %}
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section class="panel bench" id="scan">
+    <div class="scan-head">
+    <h2>扫描目标 <span lang="en">Target Discovery</span></h2>
+    <form class="scan-form" id="scan-form">
+        <label class="sr-only" for="scan-path">待测目录</label>
+        <input type="text" id="scan-path" value="{{ default_scan }}" placeholder="待测目录，例如 vulnerable_targets" spellcheck="false" autocomplete="off">
+        <button type="submit" id="btn-scan" class="btn">扫描目录</button>
+    </form>
+    </div>
+
+    <div id="scan-results" hidden>
+        <div class="presets" role="group" aria-label="快速选择">
+            <button type="button" class="btn btn-sm" data-preset="all">全选</button>
+            <button type="button" class="btn btn-sm" data-preset="todo">只选 Todo API</button>
+            <button type="button" class="btn btn-sm" data-preset="teaching">只选教学靶场</button>
+            <button type="button" class="btn btn-quiet btn-sm" data-preset="none">清空</button>
+            <span class="note">扫描只读取文件和清单，不执行任何目标代码</span>
+        </div>
+        <ul id="candidates" class="targets"></ul>
+    </div>
+
+    <form class="launch" id="launch-form">
+        <div class="field">
+            <label for="budget-sec">时间预算（秒）</label>
+            <input type="number" id="budget-sec" value="30" min="1" max="3600" required>
+        </div>
+        <div class="field">
+            <label for="max-cases">最多执行用例</label>
+            <input type="number" id="max-cases" value="1000" min="1" max="100000" required>
+        </div>
+        <div class="field">
+            <label for="seed-val">随机种子</label>
+            <input type="number" id="seed-val" value="42" min="0" max="4294967295" required title="相同种子会生成相同的用例序列">
+        </div>
+        <span id="selected-count" class="launch-count" aria-live="polite"></span>
+        <button type="submit" id="btn-launch" class="btn btn-primary btn-lg" disabled>开始测试</button>
+    </form>
+</section>
+
+<section class="panel" id="history">
+    <div class="panel-head"><h2>历史任务</h2></div>
+    {% if campaigns %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>任务</th><th>目标</th><th>状态</th><th class="num">用例</th><th class="num">超时</th><th>唯一发现</th><th>开始时间</th></tr>
+            </thead>
+            <tbody>
+                {% for c in campaigns %}
+                <tr>
+                    <td><a href="/campaigns/{{ c.campaign_id }}"><code>{{ c.campaign_id }}</code></a></td>
+                    <td class="long">{{ c.target_ids|join('、') }}</td>
+                    <td>{{ status_badge(c.status) }}</td>
+                    <td class="num">{{ c.total_cases }}</td>
+                    <td class="num">{{ c.timeouts }}</td>
+                    <td>{% if c.unique_findings %}<span class="mini-tents" aria-hidden="true">{% for n in range(1, [c.unique_findings, 9]|min + 1) %}<span class="tent tent-xs">{{ n }}</span>{% endfor %}</span> {{ c.unique_findings }} 个{% else %}<span class="note">无</span>{% endif %}</td>
+                    <td class="nowrap">{{ c.start_time|format_time }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty">还没有任务。在上面选好目标，点「开始测试」。</p>
+    {% endif %}
+</section>
+{% endblock %}
